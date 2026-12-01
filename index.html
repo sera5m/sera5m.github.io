@@ -1,21 +1,111 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>hi</title>
- 
-    <link href="/style.css" rel="stylesheet" type="text/css" media="all">
-
-
-
+  <meta charset="UTF-8">
+  <title>s_homepage</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-
-
 <body>
-    <h1>downloads</h1>
+  <canvas id="canvas"></canvas>
 
-    <p>
-        just checking to see if i even remember how html works
-    </p>
+  <div id="overlayText">
+    <div class="tile-grid">
 
+      <!-- HARDWARE -->
+      <div class="tile" onclick="window.open('https://github.com/sera5m/OIRIA_OS_espIDF', '_blank')">
+        <div class="tile-cat">hardware</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">OIRIA / smartwatch</div>
+        <div class="tile-desc">ESP32-S3 cyberdeck-like smartwatch OS. Custom UI widgets, NimBLE, phone link. Any clever netrunner can connect to anything.</div>
+      </div>
 
+      <!-- TOPLETHOS -->
+      <div class="tile" onclick="window.open('https://github.com/sera5m/toplethos-lang', '_blank')">
+        <div class="tile-cat">languages</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">toplethos</div>
+        <div class="tile-desc">C++ language + desktop VM / compiler. SPIR-V/Vulkan path, x86 optimizer work, GTK IDE. Standalone from the watch OS.</div>
+      </div>
+
+      <!-- STRATIUM PAINT -->
+      <div class="tile" onclick="window.open('https://github.com/sera5m/stratiumpaint', '_blank')">
+        <div class="tile-cat">tools</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">stratiumpaint</div>
+        <div class="tile-desc">Layered raster editor (Paint.NET spirit). Layers, selections, effects (dither, film grain, glitch, duotone…), OpenRaster. Electron + browser build.</div>
+      </div>
+
+      <!-- HYPERSTEEL -->
+      <div class="tile" onclick="window.open('https://drsupervillain.neocities.org/website_hypersteel', '_blank')">
+        <div class="tile-cat">games</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">[hypersteel]</div>
+        <div class="tile-desc">TFPS (Titanfall + Doom Eternal + Ultrakill energy). Ryko, mechs, NpcAI primitives, wallrun/slide, campaign in Godot. On hold but not dead.</div>
+      </div>
+
+      <!-- WHITE KNUCKLE -->
+      <div class="tile" onclick="window.open('https://drsupervillain.neocities.org/projects_whiteknuckle', '_blank')">
+        <div class="tile-cat">mods</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">white knuckle mod</div>
+        <div class="tile-desc">Unfinished level design practice for White Knuckle. Left it half-done on purpose.</div>
+      </div>
+
+      <!-- MINECRAFT -->
+      <div class="tile">
+        <div class="tile-cat">mods</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">minecraft modpack</div>
+        <div class="tile-desc">The annual two-week Minecraft phase that got out of hand again. Iris + Simple Clouds etc.</div>
+      </div>
+
+      <!-- KLIPRING -->
+      <div class="tile" onclick="window.open('https://github.com/sera5m/klipring', '_blank')">
+        <div class="tile-cat">tools</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">klipring</div>
+        <div class="tile-desc">Alt+V radial clipboard / multi-paste. Copy a shitload of stuff for complex rewrites without dumping into a text file.</div>
+      </div>
+
+      <!-- MUSIC -->
+      <div class="tile" onclick="window.open('https://drsupervillain.neocities.org/projects_musicmixes', '_blank')">
+        <div class="tile-cat">msc</div>
+        <div class="tile-img">[IMAGE]</div>
+        <div class="tile-title">music mixes</div>
+        <div class="tile-desc">Some music remixes I made that I like.</div>
+      </div>
+
+      <!-- STORIES -->
+      <div class="tile">
+        <div class="tile-cat">stories</div>
+        <div class="tile-title" style="margin-bottom:8px;">various stories</div>
+        <div class="stories-links" style="font-size:0.9em; display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+          <a href="https://drsupervillain.neocities.org/marlowe1" target="_blank">marlowe and the cultists</a>
+          <a href="https://drsupervillain.neocities.org/r_cat_story" target="_blank">formerly my retard catgirl life</a>
+          <a href="https://drsupervillain.neocities.org/story_marlowe" target="_blank">marlowe/marlowe</a>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="about">
+      <span style="color: #ffccff;">about: hey, i'm sera5im (pronounced serah-fim or sarahphim depending on your accent.) <br>my genda: i am a mechanic. <br>my name: put respect on it and i'll tell ya<br>i am self taught in c/c++, and working on learning electrical stuff. in a complex universe why not know a bit of everything? there's always more. the horizon of science loops around, revealing more with each iteration </span><br>
+      <span style="color: #ffcc00;">"want to colab with me? want my bad advice? like my work? hate my work? want to buy me a beer? want to hit me over the head with a beer?</span><br>
+      <span style="color: #ffffff;">hit me up on my socials and we can! i like talking to people"</span>
+    </div>
+  </div>
+
+  <div class="info">Click on background to add blobs • Shift+click to clear</div>
+
+  <div id="configPanel">
+    <label>Colors:</label>
+    <input type="text" id="colorInput" value="#ff0000,#ffcc00,#ffffff,#141414" style="flex:1" />
+    <label>Panel Opacity:</label>
+    <input type="range" id="opacityInput" min="0" max="1" step="0.02" value="0.98" />
+    <button id="applyConfig">Apply</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
