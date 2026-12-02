@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>activity ranking | s_homepage</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: #050505; }
+    #overlayText { max-width: 900px; }
+    .rank-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 0.95em; }
+    .rank-table th, .rank-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255,0,0,0.2); }
+    .rank-table th { color: #ffcc00; font-family: 'Orbitron', sans-serif; font-size: 0.85em; }
+    .rank-table tr:hover { background: rgba(255,204,0,0.05); }
+    .rank-num { color: #ff0000; font-weight: bold; font-family: 'Orbitron', sans-serif; }
+    .score { color: #ffcc00; font-weight: bold; }
+    .meta { font-size: 0.8em; color: rgba(255,255,255,0.5); margin-top: 10px; }
+    button.refresh { background: #ffcc00; color: #111; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; margin: 10px 0; }
+    button.refresh:hover { background: #ff0000; color: #fff; }
+    .loading { color: #ffcc00; }
+    a.repo-link { color: #fff; text-decoration: none; }
+    a.repo-link:hover { color: #ffcc00; }
+    .back { margin-bottom: 15px; }
+    .back a { color: #ffcc00; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div id="overlayText">
+    <div class="back"><a href="/">← back to homepage</a></div>
+    <div class="tile-cat">activity ranking</div>
+    <h2 style="margin:5px 0 15px 0; font-family:'Orbitron',sans-serif; color:#fff;">what i've been touching lately</h2>
+    <p style="color:rgba(255,255,255,0.7); font-size:0.95em;">
+      public github activity for fun. ranks repos by recent commits + rough loc changes. 
+      score ≈ (7d commits × 10) + (30d commits × 2) + (recent add/del lines / 20). 
+      data is approximate, public only, cached ~2h.
+    </p>
+    <button class="refresh" onclick="loadActivity(true)">refresh</button>
+    <div id="status" class="loading">loading…</div>
+    <div id="results"></div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <script>
+    const USER = 'sera5m';
+    const CACHE_KEY = 'sera5m_activity_v1';
+    const CACHE_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+    async function fetchJSON(url) {
+      const res = await fetch(url, { headers: { 'Accept': 'application/vnd.github+json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      return res.json();
+    }
+
+    function daysAgo(n) {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      return d.toISOString().split('T')[0];
+    }
+
+    async function loadActivity(force = false) {
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+      const meta = document.getElementById('meta');
+      status.textContent = 'loading…';
+      results.innerHTML = '';
+      meta.textContent = '';
+
+      if (!force) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && (Date.now() - cached.ts) < CACHE_MS) {
+            render(cached.data, cached.ts);
+            status.textContent = 'from cache';
+            return;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const since30 = daysAgo(30);
+        const repos = await fetchJSON(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=20&type=owner`);
+        const active = repos.filter(r => !r.fork && !r.archived).slice(0, 12);
+
+        const stats = [];
+        for (const repo of active) {
+          try {
+            const commits = await fetchJSON(
+              `https://api.github.com/repos/${USER}/${repo.name}/commits?author=${USER}&per_page=50&since=${since30}T00:00:00Z`
+            );
+            const now = Date.now();
+            let c7 = 0, c30 = 0;
+            let latest = null;
+            for (const c of commits) {
+              const t = new Date(c.commit.author.date).getTime();
+              if (!latest || t > latest) latest = t;
+              if (now - t < 7 * 86400000) c7++;
+              if (now - t < 30 * 86400000) c30++;
+            }
+
+            let loc = 0;
+            try {
+              const freq = await fetchJSON(`https://api.github.com/repos/${USER}/${repo.name}/stats/code_frequency`);
+              if (Array.isArray(freq) && freq.length) {
+                for (let i = Math.max(0, freq.length - 4); i < freq.length; i++) {
+                  const [ts, add, del] = freq[i];
+                  loc += Math.abs(add) + Math.abs(del);
+                }
+              }
+            } catch (e) {}
+
+            const score = c7 * 10 + c30 * 2 + Math.round(loc / 20);
+            stats.push({
+              name: repo.name,
+              html_url: repo.html_url,
+              description: repo.description || '',
+              language: repo.language || '—',
+              pushed: repo.pushed_at,
+              c7, c30, loc, score,
+              latest: latest ? new Date(latest).toISOString().split('T')[0] : '—'
+            });
+          } catch (e) {
+            console.warn(repo.name, e);
+          }
+          await new Promise(r => setTimeout(r, 200));
+        }
+
+        stats.sort((a, b) => b.score - a.score);
+        const payload = { data: stats, ts: Date.now() };
+        localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+        render(stats, payload.ts);
+        status.textContent = 'live';
+      } catch (err) {
+        status.textContent = 'error: ' + err.message;
+        results.innerHTML = '<p style="color:#ff6666;">could not load (rate limit or network). try again later or hard-refresh.</p>';
+      }
+    }
+
+    function render(stats, ts) {
+      const results = document.getElementById('results');
+      const meta = document.getElementById('meta');
+      if (!stats.length) {
+        results.innerHTML = '<p>no recent public activity found.</p>';
+        return;
+      }
+
+      let html = '<table class="rank-table"><thead><tr><th>#</th><th>repo</th><th>7d commits</th><th>30d commits</th><th>recent loc Δ</th><th>score</th><th>last</th></tr></thead><tbody>';
+      stats.forEach((s, i) => {
+        html += `<tr>
+          <td class="rank-num">${i+1}</td>
+          <td><a class="repo-link" href="${s.html_url}" target="_blank">${s.name}</a><br><span style="font-size:0.75em;color:rgba(255,255,255,0.5);">${s.language}</span></td>
+          <td>${s.c7}</td>
+          <td>${s.c30}</td>
+          <td>${s.loc.toLocaleString()}</td>
+          <td class="score">${s.score}</td>
+          <td>${s.latest}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      results.innerHTML = html;
+
+      const top = stats[0];
+      meta.innerHTML = `top: <strong>${top.name}</strong> — ${top.c7} commits this week, ~${top.loc.toLocaleString()} loc Δ recent.<br>
+        updated: ${new Date(ts).toLocaleString()} · public data only · rate-limit friendly cache`;
+    }
+
+    loadActivity();
+  </script>
+</body>
+</html>
